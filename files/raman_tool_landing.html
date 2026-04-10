@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SpectraLab — Raman Data Preprocessing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#F4F2EE;
+  --surface:#FFFDF9;
+  --surface2:#EEF0F4;
+  --ink:#1A1A2E;
+  --ink2:#4A4A6A;
+  --ink3:#8A8AAA;
+  --accent:#3D5AFE;
+  --accent2:#00C2A8;
+  --accent3:#FF6B35;
+  --warn:#F5A623;
+  --border:#DDD9D0;
+  --shadow:rgba(26,26,46,0.08);
+  --r:12px;
+  --r2:20px;
+  --font-display:'DM Serif Display',serif;
+  --font-body:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 48px;height:64px;
+  background:rgba(244,242,238,0.85);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.nav-logo-icon{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+}
+.nav-logo-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;}
+.nav-logo-text{font-family:var(--font-display);font-size:1.15rem;color:var(--ink);}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{text-decoration:none;color:var(--ink2);font-size:0.9rem;font-weight:500;transition:color .2s;}
+.nav-links a:hover{color:var(--accent);}
+.nav-cta{
+  background:var(--accent);color:#fff;border:none;
+  padding:8px 22px;border-radius:8px;font-family:var(--font-body);
+  font-size:0.875rem;font-weight:500;cursor:pointer;
+  transition:background .2s,transform .15s;
+}
+.nav-cta:hover{background:#2a47e8;transform:translateY(-1px);}
+
+/* HERO */
+.hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:80px 24px 60px;
+  position:relative;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 900px 600px at 50% 30%, rgba(61,90,254,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 600px 400px at 80% 80%, rgba(0,194,168,0.05) 0%, transparent 60%);
+  pointer-events:none;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(61,90,254,0.08);border:1px solid rgba(61,90,254,0.2);
+  color:var(--accent);font-size:0.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  padding:6px 16px;border-radius:999px;margin-bottom:28px;
+  animation:fadeUp .6s ease both;
+}
+.hero-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero-title{
+  font-family:var(--font-display);
+  font-size:clamp(2.6rem,6vw,4.8rem);
+  line-height:1.1;color:var(--ink);
+  max-width:760px;
+  animation:fadeUp .7s .1s ease both;
+}
+.hero-title em{font-style:italic;color:var(--accent);}
+.hero-sub{
+  margin-top:20px;max-width:540px;
+  color:var(--ink2);font-size:1.05rem;font-weight:300;line-height:1.7;
+  animation:fadeUp .7s .2s ease both;
+}
+.hero-actions{
+  display:flex;gap:16px;margin-top:40px;flex-wrap:wrap;justify-content:center;
+  animation:fadeUp .7s .3s ease both;
+}
+.btn-primary{
+  background:var(--accent);color:#fff;border:none;
+  padding:14px 32px;border-radius:10px;font-family:var(--font-body);
+  font-size:1rem;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 20px rgba(61,90,254,0.3);
+  transition:all .2s;
+}
+.btn-primary:hover{background:#2a47e8;transform:translateY(-2px);box-shadow:0 8px 28px rgba(61,90,254,0.35);}
+.btn-secondary{
+  background:transparent;color:var(--ink);border:1.5px solid var(--border);
+  padding:14px 28px;border-radius:10px;font-family:var(--font-body);
+  font-size:1rem;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all .2s;
+}
+.btn-secondary:hover{border-color:var(--ink);background:rgba(26,26,46,0.04);}
+
+/* PIPELINE PREVIEW */
+.pipeline-preview{
+  margin-top:72px;width:100%;max-width:880px;
+  animation:fadeUp .8s .4s ease both;
+}
+.pipeline-track{
+  display:flex;align-items:center;gap:0;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:20px 28px;
+  overflow-x:auto;
+}
+.p-step{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  flex:1;min-width:80px;position:relative;cursor:default;
+}
+.p-step:not(:last-child)::after{
+  content:'';position:absolute;top:20px;left:calc(50% + 22px);
+  width:calc(100% - 44px);height:1px;
+  background:var(--border);
+}
+.p-step-num{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:600;z-index:1;
+  transition:all .3s;
+}
+.p-step.done .p-step-num{background:var(--accent2);color:#fff;}
+.p-step.active .p-step-num{background:var(--accent);color:#fff;box-shadow:0 0 0 4px rgba(61,90,254,.18);}
+.p-step.idle .p-step-num{background:var(--surface2);color:var(--ink3);}
+.p-step-label{font-size:.72rem;color:var(--ink3);text-align:center;line-height:1.3;}
+.p-step.active .p-step-label,.p-step.done .p-step-label{color:var(--ink2);}
+
+/* FEATURES */
+.section{padding:96px 48px;max-width:1100px;margin:0 auto;}
+.section-label{
+  font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px;
+}
+.section-title{font-family:var(--font-display);font-size:clamp(1.8rem,4vw,3rem);color:var(--ink);max-width:520px;}
+.section-body{color:var(--ink2);font-size:1rem;font-weight:300;max-width:500px;margin-top:14px;line-height:1.75;}
+.features-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;margin-top:56px;
+}
+.feature-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:28px 24px;
+  transition:box-shadow .25s,transform .25s;
+}
+.feature-card:hover{box-shadow:0 12px 40px var(--shadow);transform:translateY(-3px);}
+.feature-icon{
+  width:48px;height:48px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:18px;font-size:1.4rem;
+}
+.feature-card h3{font-size:1.05rem;font-weight:600;color:var(--ink);margin-bottom:8px;}
+.feature-card p{font-size:.9rem;color:var(--ink2);font-weight:300;line-height:1.65;}
+
+/* PIPELINE DETAIL */
+.steps-list{margin-top:56px;display:flex;flex-direction:column;gap:0;}
+.step-row{
+  display:grid;grid-template-columns:64px 1fr;gap:24px;
+  padding:28px 0;border-bottom:1px solid var(--border);
+  align-items:start;
+}
+.step-row:last-child{border-bottom:none;}
+.step-num-badge{
+  width:48px;height:48px;border-radius:14px;
+  background:var(--surface);border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:1.1rem;color:var(--accent);
+}
+.step-content h3{font-size:1rem;font-weight:600;color:var(--ink);margin-bottom:6px;}
+.step-content p{font-size:.9rem;color:var(--ink2);font-weight:300;line-height:1.65;}
+.step-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.tag{
+  font-size:.72rem;font-weight:500;padding:3px 10px;border-radius:999px;
+  background:rgba(61,90,254,.08);color:var(--accent);border:1px solid rgba(61,90,254,.15);
+}
+.tag.green{background:rgba(0,194,168,.08);color:#008a76;border-color:rgba(0,194,168,.15);}
+.tag.orange{background:rgba(245,166,35,.1);color:#b07800;border-color:rgba(245,166,35,.2);}
+
+/* TECH STACK */
+.tech-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:48px;
+}
+.tech-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;display:flex;align-items:center;gap:14px;
+}
+.tech-icon{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;flex-shrink:0;
+}
+.tech-card h4{font-size:.9rem;font-weight:600;color:var(--ink);}
+.tech-card span{font-size:.78rem;color:var(--ink3);}
+
+/* CTA SECTION */
+.cta-section{
+  margin:0 48px 96px;
+  background:var(--ink);border-radius:var(--r2);
+  padding:72px 56px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:40px;flex-wrap:wrap;
+  position:relative;overflow:hidden;
+}
+.cta-section::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 600px 400px at 0% 50%, rgba(61,90,254,.35) 0%, transparent 60%);
+}
+.cta-left{position:relative;z-index:1;}
+.cta-left h2{font-family:var(--font-display);font-size:clamp(1.8rem,3vw,2.6rem);color:#fff;max-width:440px;}
+.cta-left p{color:rgba(255,255,255,.6);font-size:.95rem;margin-top:10px;font-weight:300;}
+.cta-right{position:relative;z-index:1;}
+.btn-white{
+  background:#fff;color:var(--accent);border:none;
+  padding:14px 32px;border-radius:10px;font-family:var(--font-body);
+  font-size:1rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all .2s;
+}
+.btn-white:hover{background:#f0f0f0;transform:translateY(-2px);}
+
+/* FOOTER */
+footer{
+  border-top:1px solid var(--border);padding:32px 48px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+}
+footer p{font-size:.85rem;color:var(--ink3);}
+
+/* ANIMATIONS */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* MODAL / DASHBOARD PREVIEW */
+.modal-overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(26,26,46,.6);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;padding:24px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:32px;max-width:600px;width:100%;
+  animation:fadeUp .35s ease;
+}
+.modal h2{font-family:var(--font-display);font-size:1.6rem;color:var(--ink);}
+.modal p{font-size:.9rem;color:var(--ink2);margin-top:10px;font-weight:300;}
+.modal-actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;}
+.modal-close{
+  background:transparent;border:1.5px solid var(--border);color:var(--ink);
+  padding:10px 20px;border-radius:8px;font-family:var(--font-body);cursor:pointer;
+}
+
+/* scroll reveal */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .7s ease, transform .7s ease;}
+.reveal.visible{opacity:1;transform:none;}
+
+@media(max-width:768px){
+  nav{padding:0 20px;}
+  .section{padding:60px 20px;}
+  .cta-section{margin:0 20px 60px;padding:40px 28px;}
+  footer{padding:24px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <span class="nav-logo-text">SpectraLab</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="#" onclick="document.getElementById('infoModal').classList.add('open');return false;">About</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('launchModal').classList.add('open')">Open Tool →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-eyebrow">
+    <span class="dot"></span>
+    Raman Spectroscopy Preprocessing
+  </div>
+  <h1 class="hero-title">
+    Process <em>Raman spectra</em><br>with precision & clarity
+  </h1>
+  <p class="hero-sub">A structured, step-by-step web tool for smoothing, baseline correction, normalization, and visualization of raw Raman data — built for researchers, students, and scientists.</p>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="document.getElementById('launchModal').classList.add('open')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Start Processing
+    </button>
+    <button class="btn-secondary" onclick="document.getElementById('infoModal').classList.add('open')">
+      View Pipeline ↓
+    </button>
+  </div>
+
+  <!-- pipeline progress bar -->
+  <div class="pipeline-preview">
+    <div class="pipeline-track" id="pTrack">
+      <div class="p-step done"><div class="p-step-num">✓</div><div class="p-step-label">Upload</div></div>
+      <div class="p-step done"><div class="p-step-num">✓</div><div class="p-step-label">Convert</div></div>
+      <div class="p-step active"><div class="p-step-num">3</div><div class="p-step-label">Columns</div></div>
+      <div class="p-step idle"><div class="p-step-num">4</div><div class="p-step-label">ROI</div></div>
+      <div class="p-step idle"><div class="p-step-num">5</div><div class="p-step-label">Smooth</div></div>
+      <div class="p-step idle"><div class="p-step-num">6</div><div class="p-step-label">Baseline</div></div>
+      <div class="p-step idle"><div class="p-step-num">7</div><div class="p-step-label">Normalize</div></div>
+      <div class="p-step idle"><div class="p-step-num">8</div><div class="p-step-label">Mean</div></div>
+      <div class="p-step idle"><div class="p-step-num">9</div><div class="p-step-label">Export</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<div style="max-width:1100px;margin:0 auto;">
+<section class="section" id="features">
+  <div class="reveal">
+    <div class="section-label">Why SpectraLab</div>
+    <h2 class="section-title">Everything you need for spectral preprocessing</h2>
+    <p class="section-body">No Python environment needed. Upload your raw data and walk through each step visually with real-time graphs at every stage.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal" style="transition-delay:.05s">
+      <div class="feature-icon" style="background:rgba(61,90,254,.1);">📁</div>
+      <h3>Multi-format Upload</h3>
+      <p>Supports TXT, CSV, and Excel files. Automatic whitespace-delimited TXT → CSV conversion with column preview.</p>
+    </div>
+    <div class="feature-card reveal" style="transition-delay:.1s">
+      <div class="feature-icon" style="background:rgba(0,194,168,.1);">🔬</div>
+      <h3>ROI Selection</h3>
+      <p>Define your wavenumber region of interest (e.g., 600–1800 cm⁻¹) with instant graph update showing only the selected range.</p>
+    </div>
+    <div class="feature-card reveal" style="transition-delay:.15s">
+      <div class="feature-icon" style="background:rgba(245,166,35,.1);">〰️</div>
+      <h3>Savitzky-Golay Smoothing</h3>
+      <p>Reduce noise while preserving peak shape. Tunable window length and polynomial order with before/after overlay.</p>
+    </div>
+    <div class="feature-card reveal" style="transition-delay:.2s">
+      <div class="feature-icon" style="background:rgba(255,107,53,.1);">📐</div>
+      <h3>AsLS Baseline Correction</h3>
+      <p>Asymmetric Least Squares baseline fitting. Control lambda, p-value, and iteration count for precise fluorescence removal.</p>
+    </div>
+    <div class="feature-card reveal" style="transition-delay:.25s">
+      <div class="feature-icon" style="background:rgba(61,90,254,.1);">⚖️</div>
+      <h3>Multiple Normalization Methods</h3>
+      <p>Min-Max, Z-score, Max-intensity, Area-under-curve normalization — all available with one click.</p>
+    </div>
+    <div class="feature-card reveal" style="transition-delay:.3s">
+      <div class="feature-icon" style="background:rgba(0,194,168,.1);">📊</div>
+      <h3>Mean Spectra & Export</h3>
+      <p>Calculate row-wise mean spectrum across all samples. Download processed CSV or publication-ready graph PNG.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE STEPS -->
+<section class="section" id="pipeline">
+  <div class="reveal">
+    <div class="section-label">Processing Pipeline</div>
+    <h2 class="section-title">9 steps from raw data to publication-ready spectra</h2>
+  </div>
+  <div class="steps-list">
+    <div class="step-row reveal">
+      <div class="step-num-badge">1</div>
+      <div class="step-content">
+        <h3>File Upload</h3>
+        <p>Upload TXT, CSV, or Excel files. The tool reads the file, shows shape (rows × columns), and displays a raw data preview table.</p>
+        <div class="step-tags"><span class="tag">TXT</span><span class="tag">CSV</span><span class="tag">XLSX</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">2</div>
+      <div class="step-content">
+        <h3>TXT → CSV Conversion</h3>
+        <p>If a whitespace-delimited TXT file is detected, it is parsed with <code>sep=\s+</code> and converted to a clean CSV. Optional custom headers can be added.</p>
+        <div class="step-tags"><span class="tag green">Auto-detect</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">3</div>
+      <div class="step-content">
+        <h3>X & Y Axis Column Selection</h3>
+        <p>Select which column is the Raman shift (X-axis) and which columns contain spectral intensities (Y-axis). Dropdown auto-populated from file headers.</p>
+        <div class="step-tags"><span class="tag">Dropdown</span><span class="tag green">Multi-select Y</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">4</div>
+      <div class="step-content">
+        <h3>Region of Interest (ROI)</h3>
+        <p>Set min/max wavenumber boundaries (e.g., 600–1800 cm⁻¹). The mask filters rows and resets the index for downstream steps.</p>
+        <div class="step-tags"><span class="tag">Min cm⁻¹</span><span class="tag">Max cm⁻¹</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">5</div>
+      <div class="step-content">
+        <h3>Savitzky-Golay Smoothing</h3>
+        <p>Applied column-wise using <code>scipy.signal.savgol_filter</code>. Configure window length (must be odd) and polynomial order.</p>
+        <div class="step-tags"><span class="tag orange">window_length</span><span class="tag orange">poly_order</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">6</div>
+      <div class="step-content">
+        <h3>AsLS Baseline Correction</h3>
+        <p>Asymmetric Least Squares smoothing. Parameters: λ (smoothness), p (asymmetry), iterations. Removes fluorescence background while preserving peaks.</p>
+        <div class="step-tags"><span class="tag orange">λ lambda</span><span class="tag orange">p value</span><span class="tag orange">iterations</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">7</div>
+      <div class="step-content">
+        <h3>Normalization</h3>
+        <p>Choose from Min-Max (0–1 range), Z-score (mean=0, std=1), Max-intensity, or Area normalization. Applied across all spectra simultaneously.</p>
+        <div class="step-tags"><span class="tag">Min-Max</span><span class="tag">Z-score</span><span class="tag">Max</span><span class="tag">Area</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">8</div>
+      <div class="step-content">
+        <h3>Mean Spectra Calculation</h3>
+        <p>Computes row-wise mean across all spectra (axis=1). The mean spectrum represents the average signal of all measured spots.</p>
+        <div class="step-tags"><span class="tag green">Row-wise mean</span></div>
+      </div>
+    </div>
+    <div class="step-row reveal">
+      <div class="step-num-badge">9</div>
+      <div class="step-content">
+        <h3>Export & Download</h3>
+        <p>Download the processed DataFrame as CSV or the final graph as high-resolution PNG. All intermediate steps are also available for download.</p>
+        <div class="step-tags"><span class="tag green">CSV Download</span><span class="tag green">PNG Export</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="section" id="stack">
+  <div class="reveal">
+    <div class="section-label">Technology Stack</div>
+    <h2 class="section-title">Modern, scalable architecture</h2>
+    <p class="section-body">Built with battle-tested tools that you can extend, self-host, or deploy to the cloud in minutes.</p>
+  </div>
+  <div class="tech-grid">
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#e8f4fd;font-size:1.3rem;">⚛️</div>
+      <div><h4>React.js</h4><span>Frontend UI & State</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#f0fdf4;font-size:1.3rem;">🎨</div>
+      <div><h4>Tailwind CSS</h4><span>Styling System</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#fef3e2;font-size:1.3rem;">📈</div>
+      <div><h4>Plotly.js</h4><span>Interactive Graphs</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#fdf2f8;font-size:1.3rem;">🐍</div>
+      <div><h4>FastAPI</h4><span>Python Backend</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#f0fdf4;font-size:1.3rem;">🔢</div>
+      <div><h4>NumPy / SciPy</h4><span>Signal Processing</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#fafafa;font-size:1.3rem;">🐼</div>
+      <div><h4>Pandas</h4><span>Data Manipulation</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#e8f4fd;font-size:1.3rem;">▲</div>
+      <div><h4>Vercel</h4><span>Frontend Deploy</span></div>
+    </div>
+    <div class="tech-card reveal">
+      <div class="tech-icon" style="background:#fdf2f8;font-size:1.3rem;">🌐</div>
+      <div><h4>Render</h4><span>Backend Deploy</span></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- CTA -->
+<div class="cta-section reveal">
+  <div class="cta-left">
+    <h2>Ready to process your spectra?</h2>
+    <p>Upload your raw Raman data and get publication-ready results in minutes — no code required.</p>
+  </div>
+  <div class="cta-right">
+    <button class="btn-white" onclick="document.getElementById('launchModal').classList.add('open')">
+      Start Processing →
+    </button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 SpectraLab — Raman Spectra Preprocessing Tool</p>
+  <p>Built for researchers · Powered by Python + React</p>
+</footer>
+
+<!-- LAUNCH MODAL -->
+<div class="modal-overlay" id="launchModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h2>Launch SpectraLab Tool</h2>
+    <p>The interactive processing tool is a React application that connects to the FastAPI backend. To run it locally:</p>
+    <div style="background:#F4F2EE;border-radius:10px;padding:16px;margin-top:16px;font-family:monospace;font-size:.85rem;color:#1A1A2E;line-height:2;">
+      <div style="color:#3D5AFE;font-weight:600;"># Clone and run the project</div>
+      git clone github.com/yourname/spectralab<br/>
+      cd spectralab/backend && pip install -r requirements.txt<br/>
+      uvicorn main:app --reload<br/><br/>
+      <div style="color:#3D5AFE;font-weight:600;"># In new terminal</div>
+      cd spectralab/frontend && npm install<br/>
+      npm run dev
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="document.getElementById('launchModal').classList.remove('open')">Got it</button>
+      <button class="modal-close" onclick="document.getElementById('launchModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- INFO MODAL -->
+<div class="modal-overlay" id="infoModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h2>About SpectraLab</h2>
+    <p>SpectraLab is a web-based Raman spectroscopy preprocessing tool designed for students, researchers, and scientists who need a fast, visual, no-code alternative to Jupyter notebooks for standard spectral preprocessing workflows.</p>
+    <p style="margin-top:12px;">The processing pipeline is based on your <strong>col_6nm.ipynb</strong> notebook and includes TXT→CSV conversion, ROI selection, Savitzky-Golay smoothing, AsLS baseline correction, Min-Max normalization, and mean spectra calculation.</p>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="document.getElementById('infoModal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// Animate pipeline steps
+let activeIdx=2;
+setInterval(()=>{
+  const steps=document.querySelectorAll('.p-step');
+  steps.forEach((s,i)=>{
+    s.className='p-step '+(i<activeIdx?'done':i===activeIdx?'active':'idle');
+  });
+  activeIdx=(activeIdx+1)%steps.length;
+  if(activeIdx===0)activeIdx=0;
+},1800);
+</script>
+</body>
+</html>
